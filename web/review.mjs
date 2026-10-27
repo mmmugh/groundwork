@@ -101,6 +101,8 @@ html = once(html, '<link rel="stylesheet" href="../app.css">',
   // The quiz's blanks are long runs of underscores: wrap them too, so a phone never scrolls a block of text sideways.
   '<style>pre.review-text { overflow-wrap: anywhere; }</style>');
 html = once(html, '<script type="module" src="../app.js"></script>', '<script type="module" src="app.js"></script>');
+// The course's mark (D129) is the site's, one folder up: the copy does not carry it, and an Artifact shows its own icon.
+html = once(html, '<link rel="icon" href="../favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="../apple-touch-icon.png">\n', "");
 html = once(html, html.match(/<title>[^<]*<\/title>/)?.[0] ?? "<title>", `<title>Chapter ${n} review</title>`);
 html = cut(html, '<header class="top">', "</header>\n"); // its home link leads off the copy
 html = cut(html, '<nav class="pager">', "</nav>\n"); // so do Previous and Next; the practice page follows below
