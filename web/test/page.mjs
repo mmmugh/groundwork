@@ -191,28 +191,42 @@ for (const engine of only ? [only] : Object.keys(ENGINES)) {
   // page terminated the worker within 1 ms of it; on GitHub's Mac runner the old run's worker was terminated 4.6 and
   // 2.6 s after the click was sent, likely at its deadline (D127). The wait for "running" polls by time for the same
   // reason. The button is the one the reader sees: the box is running and offers it.
+  // A stopwatch on each step, shown only when the check fails: ms on the page's clock from the Run click's arrival
+  // (posted: the worker was sent the program; seen: the test saw the box running; sent: the test sent the second click;
+  // arrived: it reached the page; terminated: the page ended the worker), and ms on the test's own clock for each of its
+  // three waits. On GitHub's Mac runner the second click has arrived after the 5 s deadline (2026-11-23 and -30): this
+  // says which step took the time.
   const stopsAt = async (n, name) => {
-    const k = await t.page.evaluate(() => window.jfRuns.length);
+    const [k, c0] = await t.page.evaluate(() => [window.jfRuns.length, window.jfClicks.length]);
+    const w0 = Date.now();
     await click(n, "Run");
+    const w1 = Date.now();
     await t.page.waitForFunction(([id, k]) => document.querySelector(`.box[data-box="${id}"]`).dataset.state === "running"
       && window.jfRuns.length > k, [`ch01-run#${n}`, k], { polling: 50 }); // the run's worker has the program: it is spinning
-    const c = await t.page.evaluate(() => window.jfClicks.length);
+    const w2 = Date.now();
+    const [c, seen] = await t.page.evaluate(() => [window.jfClicks.length, performance.now()]);
+    const sent = await t.page.evaluate(() => performance.now()), w3 = Date.now();
     await box(n).getByRole("button", { name, exact: true }).click({ force: true });
+    const w4 = Date.now();
     await t.page.waitForFunction((k) => window.jfRuns[k].terminated != null, k, { timeout: 10000 });
-    return t.page.evaluate(([k, c]) => Math.round(window.jfRuns[k].terminated - window.jfClicks[c]), [k, c]);
+    const p = await t.page.evaluate(([k, c0, c, seen, sent]) => {
+      const t0 = window.jfClicks[c0], r = window.jfRuns[k], at = (x) => (x == null ? null : Math.round(x - t0));
+      return { posted: at(r.posted), seen: at(seen), sent: at(sent), arrived: at(window.jfClicks[c]), terminated: at(r.terminated) };
+    }, [k, c0, c, seen, sent]);
+    return { lag: p.terminated - p.arrived, page: p, test: { runClick: w1 - w0, waitRunning: w2 - w1, secondClick: w4 - w3 } };
   };
   const lagRun = await stopsAt(3, "Run"); await settled(3);
   const twice = await text(3);
   check(`${engine}: Run pressed again stops the old run; its output never lands in the new one`,
     twice.split("start").length === 2 && twice.split("Stopped:").length === 2, twice);
-  check(`${engine}: Run pressed again terminates the old run's worker at once, not at its deadline`, lagRun >= 0 && lagRun < 1000, lagRun);
+  check(`${engine}: Run pressed again terminates the old run's worker at once, not at its deadline`, lagRun.lag >= 0 && lagRun.lag < 1000, lagRun);
   await box(3).locator("textarea.code").fill('void main() {\n    IO.println("edited");\n    while (true) {}\n}\n');
   const lagReset = await stopsAt(3, "Reset");
   await t.page.waitForTimeout(6000); // an absence: past the deadline the stopped run would have reached
   check(`${engine}: Reset during a run stops it, and nothing of it lands afterward`,
     (await box(3).locator(".run").count() === 0 || (await text(3)) === "")
       && (await box(3).locator("textarea.code").inputValue()).includes('"start"'), await box(3).innerText());
-  check(`${engine}: Reset during a run terminates its worker at once, not at its deadline`, lagReset >= 0 && lagReset < 1000, lagReset);
+  check(`${engine}: Reset during a run terminates its worker at once, not at its deadline`, lagReset.lag >= 0 && lagReset.lag < 1000, lagReset);
   await box(1).locator("textarea.code").fill("void main() {\n    IO.println(x);\n}\n");
   await click(1, "Run"); await settled(1);
   check(`${engine}: a compile error reads as javac prints it`,

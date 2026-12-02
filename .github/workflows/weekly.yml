@@ -57,6 +57,9 @@ jobs:
           node-version: 25.9.0
       - run: npm ci
       - run: bash ci/setup.sh ${{ matrix.engine }}
+      # The runner, recorded before the tests and again after them, pass or fail: a slow or crashed week's log then says
+      # what machine it ran on and how busy it was.
+      - run: bash ci/machine.sh
       # The memory programs fill memory until something gives, and on Linux WebKit and Firefox give only when memory runs
       # out (D113). The kernel then kills one process, and systemd stops the whole unit that held it (OOMPolicy=stop), which
       # was the runner itself: GitHub cancelled the job. So the tests run in a scope of their own, capped at 6 GiB as the
@@ -70,3 +73,5 @@ jobs:
       # web/test/runner.mjs, measured on the author's Mac), so no scope caps them.
       - if: runner.os == 'macOS'
         run: bash ci/weekly.sh ${{ matrix.engine }}
+      - if: always()
+        run: bash ci/machine.sh

@@ -401,6 +401,13 @@ check("and runs weekly.sh in the capped systemd scope only on Linux, and directl
   /- if: runner\.os == 'Linux'\n\s+run: >-\n\s+sudo systemd-run [^\n]*\n[^\n]*\n\s+bash ci\/weekly\.sh \$\{\{ matrix\.engine \}\}/.test(jobText)
     && /- if: runner\.os == 'macOS'\n\s+run: bash ci\/weekly\.sh \$\{\{ matrix\.engine \}\}/.test(jobText)
     && (jobText.match(/ci\/weekly\.sh/g) ?? []).length === 2, browsersJob);
+// The runner's record (machine.sh) comes before the tests and again after them even when they fail, so a red week's log
+// still says what machine it was and how busy.
+const steps = browsersJob.map((l) => l.trim());
+const machine = steps.flatMap((l, i) => (l.endsWith("bash ci/machine.sh") ? [i] : [])), tests = steps.findIndex((l) => l.endsWith("ci/weekly.sh ${{ matrix.engine }}"));
+check("and records the runner with machine.sh before the tests and, under if: always(), after them",
+  machine.length === 2 && machine[0] < tests && machine[1] > tests && steps[machine[1] - 1] === "- if: always()"
+    && steps.indexOf("- run: bash ci/setup.sh ${{ matrix.engine }}") < machine[0], steps);
 
 console.log(results.every(Boolean) ? "\nthe ci scripts keep their promises" : `\n${results.filter((x) => !x).length} failed`);
-process.exit(results.every(Boolean) && results.length === 38 ? 0 : 1);
+process.exit(results.every(Boolean) && results.length === 39 ? 0 : 1);

@@ -690,6 +690,14 @@ before the public repository's first commit, which stays private too (D96; D17's
   `app.css`; `web/apple-touch-icon.png` is the same mark at 180 px on the paper ground, for an iPhone or iPad's home
   screen. Both publish by name (`Pages.WEB_FILES`), and every page, the index and each volume's downloads page link them
   by relative paths.
+- D130 (2026-12-02) A RED WEEK SAYS WHERE ITS TIME WENT: the weekly WebKit job failed three weeks running on one
+  commit, on GitHub's Mac runner, while the page test passes on the author's Mac: a page that crashed (2026-11-16), then
+  twice (2026-11-23 and -30, both on a newer runner image) the two checks that Run pressed again, and Reset, end a
+  spinning run at once, because the second click reached the page after the 5 s deadline had already ended the run.
+  The logs could not say whether the machine was busy or where the seconds went. So each browser job records its
+  runner (`ci/machine.sh`: cores, memory, load) before the tests and again after them, pass or fail, and those two
+  checks carry a stopwatch on each step, from the Run click to the worker's end, printed only when they fail. Nothing a
+  check passes or fails on changes. Ruled by the controller on the author's yes.
 
 ## R1-R4: the design review's defaults (2026-09-27)
 
