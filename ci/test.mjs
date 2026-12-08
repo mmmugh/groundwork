@@ -408,6 +408,12 @@ const machine = steps.flatMap((l, i) => (l.endsWith("bash ci/machine.sh") ? [i] 
 check("and records the runner with machine.sh before the tests and, under if: always(), after them",
   machine.length === 2 && machine[0] < tests && machine[1] > tests && steps[machine[1] - 1] === "- if: always()"
     && steps.indexOf("- run: bash ci/setup.sh ${{ matrix.engine }}") < machine[0], steps);
+// D131: when the Mac's tests fail, its crash and memory-kill reports are listed and kept with the run, and only then.
+const crash = steps.findIndex((l) => l === "run: bash ci/crash-reports.sh build/.work/crash-reports");
+const upload = steps.findIndex((l) => l.startsWith("uses: actions/upload-artifact@"));
+check("and, only when the tests failed on a Mac, lists the crash reports and keeps them with the run",
+  crash > tests && upload > crash && steps[crash - 1] === "- if: failure() && runner.os == 'macOS'"
+    && steps[upload - 1] === "- if: failure() && runner.os == 'macOS'" && steps.includes("path: build/.work/crash-reports"), steps);
 
 console.log(results.every(Boolean) ? "\nthe ci scripts keep their promises" : `\n${results.filter((x) => !x).length} failed`);
-process.exit(results.every(Boolean) && results.length === 39 ? 0 : 1);
+process.exit(results.every(Boolean) && results.length === 40 ? 0 : 1);

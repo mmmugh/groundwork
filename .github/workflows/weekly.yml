@@ -75,3 +75,14 @@ jobs:
         run: bash ci/weekly.sh ${{ matrix.engine }}
       - if: always()
         run: bash ci/machine.sh
+      # When the tests fail on the Mac, the reports macOS wrote for a crashed process, or one it killed for memory, are
+      # listed in the log and kept with the run for 30 days (D131).
+      - if: failure() && runner.os == 'macOS'
+        run: bash ci/crash-reports.sh build/.work/crash-reports
+      - if: failure() && runner.os == 'macOS'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: webkit-crash-reports
+          path: build/.work/crash-reports
+          retention-days: 30
+          if-no-files-found: warn

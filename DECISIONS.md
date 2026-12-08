@@ -698,6 +698,14 @@ before the public repository's first commit, which stays private too (D96; D17's
   runner (`ci/machine.sh`: cores, memory, load) before the tests and again after them, pass or fail, and those two
   checks carry a stopwatch on each step, from the Run click to the worker's end, printed only when they fail. Nothing a
   check passes or fails on changes. Ruled by the controller on the author's yes.
+- D131 (2026-12-08) A FAILED MAC JOB KEEPS ITS CRASH REPORTS: the first weekly with D130's records (2026-12-07) found
+  the Mac runner the smallest and busiest (3 virtual cores, 7 GiB, load 11 at the start; the Linux runners 4 cores,
+  16 GiB, load 1 to 3), and the two stop checks passed; WebKit failed instead where its page or a box's worker died, in
+  three steps. Four red weeks, each different, all WebKit on the Mac. Why a process died, crashed or killed by macOS
+  for memory (a JetsamEvent), is in the reports macOS writes, which the job's log never shows. So when the browser tests
+  fail on a Mac, `ci/crash-reports.sh` lists each report (its process and kind) in the log, and the workflow keeps them
+  with the run for 30 days (`actions/upload-artifact`, pinned). Nothing runs on a green job or on Linux. Ruled by the
+  controller on the author's yes.
 
 ## R1-R4: the design review's defaults (2026-09-27)
 
